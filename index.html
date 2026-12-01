@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4F46E5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>PDF Converter - All-in-One</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Libraries for Client-Side Conversion -->
+    <!-- jsPDF & AutoTable untuk generate PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <!-- Mammoth.js untuk baca DOCX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <!-- SheetJS untuk baca Excel (XLSX, XLS, CSV) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- html2pdf untuk konversi HTML kompleks (DOCX) ke PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-md shadow-indigo-500/20">
+                    <i data-lucide="file-check-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-tight">PDF Converter</h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Offline & Aman 100%</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <!-- Tombol Install PWA (Muncul jika didukung browser) -->
+                <button id="installBtn" class="hidden items-center gap-1.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border border-indigo-200 dark:border-indigo-800">
+                    <i data-lucide="download-cloud" class="w-4 h-4"></i>
+                    <span>Install App</span>
+                </button>
+                
+                <!-- Tombol Info Install HP -->
+                <button id="helpInstallBtn" class="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Cara Install di HP">
+                    <i data-lucide="smartphone" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Theme Toggle -->
+                <button id="themeToggle" class="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Ganti Tema">
+                    <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
+                    <i data-lucide="sun" class="w-5 h-5 block dark:hidden"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 flex flex-col gap-6">
+        
+        <!-- Custom Toast / Alert Box (Pengganti alert()) -->
+        <div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[90%] bg-slate-800 dark:bg-slate-700 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 transition-all duration-300 transform translate-y-4 opacity-0">
+            <i id="toastIcon" data-lucide="info" class="w-5 h-5 text-indigo-400 shrink-0"></i>
+            <p id="toastMessage" class="text-sm font-medium leading-snug"></p>
+        </div>
+
+        <!-- Dropzone Area -->
+        <div id="dropZone" class="relative group cursor-pointer border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-500 bg-white dark:bg-slate-800/50 rounded-3xl p-8 text-center transition-all duration-200 flex flex-col items-center justify-center min-h-[220px] shadow-sm">
+            <input type="file" id="fileInput" class="hidden" multiple accept=".jpg,.jpeg,.png,.webp,.docx,.xlsx,.xls,.csv,.txt">
+            
+            <div class="w-16 h-16 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-200">
+                <i data-lucide="folder-up" class="w-8 h-8"></i>
+            </div>
+            
+            <h2 class="text-base sm:text-lg font-semibold mb-1">Pilih atau Tarik File ke Sini</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mb-4">
+                Mendukung <b>JPG, PNG, WEBP</b> (bisa gabung banyak gambar), <b>DOCX</b> (Word), <b>XLSX/CSV</b> (Excel), dan <b>TXT</b>.
+            </p>
+            
+            <span class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2.5 rounded-xl shadow-sm transition-colors">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                Pilih File dari HP / PC
+            </span>
+        </div>
+
+        <!-- File List & Action Area -->
+        <div id="workspace" class="hidden flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-semibold text-sm text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                    <span>File Terpilih</span>
+                    <span id="fileCount" class="bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs px-2 py-0.5 rounded-full font-bold">0</span>
+                </h3>
+                <button id="clearAllBtn" class="text-xs text-rose-500 hover:text-rose-600 font-medium flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    Hapus Semua
+                </button>
+            </div>
+
+            <!-- List Container -->
+            <div id="fileList" class="flex flex-col gap-2.5"></div>
+
+            <!-- Settings, Orientation & Action Buttons -->
+            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 flex flex-col gap-4 mt-2 shadow-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Input Nama File -->
+                    <div class="flex flex-col gap-1.5">
+                        <label for="outputFilename" class="text-xs font-medium text-slate-500 dark:text-slate-400">Nama File Output PDF:</label>
+                        <div class="flex items-center bg-slate-100 dark:bg-slate-900 rounded-xl px-3 py-2.5 border border-slate-200 dark:border-slate-700 focus-within:border-indigo-500">
+                            <input type="text" id="outputFilename" value="Hasil_Convert" class="bg-transparent text-sm font-medium w-full focus:outline-none">
+                            <span class="text-xs font-bold text-slate-400 select-none">.pdf</span>
+                        </div>
+                    </div>
+
+                    <!-- Pilihan Orientasi Kertas -->
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs font-medium text-slate-500 dark:text-slate-400">Orientasi Kertas:</label>
+                        <div class="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+                            <button type="button" id="orientPortrait" class="orient-btn active flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm">
+                                <i data-lucide="file" class="w-3.5 h-3.5"></i>
+                                <span>Portrait</span>
+                            </button>
+                            <button type="button" id="orientLandscape" class="orient-btn flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+                                <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i>
+                                <span>Landscape</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons: Preview & Download -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-700/70">
+                    <button id="previewBtn" class="bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 active:scale-[0.98] text-slate-700 dark:text-slate-200 font-semibold py-3 px-5 rounded-xl flex items-center justify-center gap-2 transition-all">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                        <span>Preview PDF</span>
+                    </button>
+
+                    <button id="convertBtn" class="bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold py-3 px-6 rounded-xl shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 transition-all">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Convert & Download</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hidden Render Area for HTML/DOCX Conversion -->
+        <div id="hiddenRenderContainer" class="fixed left-[-9999px] top-0 bg-white text-black p-8 prose max-w-none"></div>
+
+    </main>
+
+    <!-- Modal Preview PDF -->
+    <div id="previewModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6">
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl max-w-4xl w-full h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-800/80">
+                <div class="flex items-center gap-2 truncate">
+                    <div class="p-1.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 rounded-lg">
+                        <i data-lucide="file-search" class="w-4 h-4"></i>
+                    </div>
+                    <h3 id="previewTitle" class="font-bold text-sm sm:text-base truncate">Preview Dokumen.pdf</h3>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="modalDownloadBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Download</span>
+                    </button>
+                    <button id="closePreviewBtn" class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-xl hover:bg-slate-200/50 dark:hover:bg-slate-700">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PDF Viewer Container -->
+            <div class="flex-1 bg-slate-200 dark:bg-slate-950 relative overflow-hidden flex items-center justify-center">
+                <iframe id="pdfPreviewFrame" class="w-full h-full border-0" title="PDF Preview"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Panduan Install di HP -->
+    <div id="installModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 rounded-xl">
+                        <i data-lucide="smartphone" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-lg">Cara Install di HP</h3>
+                </div>
+                <button id="closeModalBtn" class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-xl">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4 text-sm text-slate-600 dark:text-slate-300">
+                <p>Aplikasi ini menggunakan teknologi <b>PWA (Progressive Web App)</b>. Lu bisa install langsung ke layar utama HP tanpa lewat Play Store / App Store:</p>
+                
+                <div class="bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-2xl border border-slate-100 dark:border-slate-700/60">
+                    <p class="font-semibold text-slate-800 dark:text-white mb-1 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Android (Google Chrome):
+                    </p>
+                    <ol class="list-decimal list-inside space-y-1 text-xs">
+                        <li>Buka web ini di Chrome.</li>
+                        <li>Tap ikon <b>titik tiga (⋮)</b> di pojok kanan atas.</li>
+                        <li>Pilih <b>"Tambahkan ke Layar Utama"</b> atau <b>"Install Aplikasi"</b>.</li>
+                    </ol>
+                </div>
+
+                <div class="bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-2xl border border-slate-100 dark:border-slate-700/60">
+                    <p class="font-semibold text-slate-800 dark:text-white mb-1 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-sky-500"></span> iPhone / iOS (Safari):
+                    </p>
+                    <ol class="list-decimal list-inside space-y-1 text-xs">
+                        <li>Buka web ini di Safari.</li>
+                        <li>Tap ikon <b>Share</b> (kotak dengan panah ke atas) di bawah.</li>
+                        <li>Scroll ke bawah dan pilih <b>"Add to Home Screen"</b>.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <button id="gotItBtn" class="w-full mt-6 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl transition-colors">
+                Sip, Paham!
+            </button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="py-4 text-center text-xs text-slate-400 dark:text-slate-500">
+        Diproses 100% di perangkatmu. File tidak pernah dikirim ke server.
+    </footer>
+
+    <script>
+        // Inisialisasi Icons
+        lucide.createIcons();
+
+        // State Aplikasi
+        let selectedFiles = [];
+        let deferredPrompt = null;
+        let selectedOrientation = 'portrait'; // 'portrait' atau 'landscape'
+        let currentPreviewBlobUrl = null;
+
+        // DOM Elements
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const workspace = document.getElementById('workspace');
+        const fileList = document.getElementById('fileList');
+        const fileCount = document.getElementById('fileCount');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const previewBtn = document.getElementById('previewBtn');
+        const convertBtn = document.getElementById('convertBtn');
+        const outputFilename = document.getElementById('outputFilename');
+        const hiddenRenderContainer = document.getElementById('hiddenRenderContainer');
+        
+        // Orientation & Preview Elements
+        const orientPortrait = document.getElementById('orientPortrait');
+        const orientLandscape = document.getElementById('orientLandscape');
+        const previewModal = document.getElementById('previewModal');
+        const previewTitle = document.getElementById('previewTitle');
+        const pdfPreviewFrame = document.getElementById('pdfPreviewFrame');
+        const closePreviewBtn = document.getElementById('closePreviewBtn');
+        const modalDownloadBtn = document.getElementById('modalDownloadBtn');
+        
+        // Theme & Modal Elements
+        const themeToggle = document.getElementById('themeToggle');
+        const installBtn = document.getElementById('installBtn');
+        const helpInstallBtn = document.getElementById('helpInstallBtn');
+        const installModal = document.getElementById('installModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const gotItBtn = document.getElementById('gotItBtn');
+
+        // --- 1. SISTEM TOAST / NOTIFIKASI (Pengganti alert) ---
+        let toastTimeout;
+        function showToast(message, type = 'info') {
+            const toastBox = document.getElementById('toastBox');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMessage.textContent = message;
+            
+            // Update icon & color
+            toastIcon.className = 'w-5 h-5 shrink-0';
+            if (type === 'error') {
+                toastIcon.setAttribute('data-lucide', 'alert-circle');
+                toastIcon.classList.add('text-rose-400');
+            } else if (type === 'success') {
+                toastIcon.setAttribute('data-lucide', 'check-circle-2');
+                toastIcon.classList.add('text-emerald-400');
+            } else {
+                toastIcon.setAttribute('data-lucide', 'loader-2');
+                toastIcon.classList.add('text-indigo-400', 'animate-spin');
+            }
+            lucide.createIcons();
+
+            toastBox.classList.remove('hidden');
+            // Trigger reflow
+            void toastBox.offsetWidth;
+            toastBox.classList.remove('translate-y-4', 'opacity-0');
+
+            clearTimeout(toastTimeout);
+            if (type !== 'loading') {
+                toastTimeout = setTimeout(() => {
+                    toastBox.classList.add('translate-y-4', 'opacity-0');
+                    setTimeout(() => toastBox.classList.add('hidden'), 300);
+                }, 3500);
+            }
+        }
+
+        // --- 2. DARK MODE & MODAL ---
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+
+        helpInstallBtn.addEventListener('click', () => installModal.classList.remove('hidden'));
+        closeModalBtn.addEventListener('click', () => installModal.classList.add('hidden'));
+        gotItBtn.addEventListener('click', () => installModal.classList.add('hidden'));
+
+        // --- ORIENTATION TOGGLE ---
+        function setOrientation(orient) {
+            selectedOrientation = orient;
+            const activeClasses = ['bg-white', 'dark:bg-slate-800', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-sm'];
+            const inactiveClasses = ['text-slate-500', 'dark:text-slate-400', 'hover:text-slate-800', 'dark:hover:text-slate-200'];
+
+            if (orient === 'portrait') {
+                orientPortrait.classList.add(...activeClasses);
+                orientPortrait.classList.remove(...inactiveClasses);
+                orientLandscape.classList.remove(...activeClasses);
+                orientLandscape.classList.add(...inactiveClasses);
+            } else {
+                orientLandscape.classList.add(...activeClasses);
+                orientLandscape.classList.remove(...inactiveClasses);
+                orientPortrait.classList.remove(...activeClasses);
+                orientPortrait.classList.add(...inactiveClasses);
+            }
+        }
+
+        orientPortrait.addEventListener('click', () => setOrientation('portrait'));
+        orientLandscape.addEventListener('click', () => setOrientation('landscape'));
+
+        // --- PREVIEW MODAL CONTROLS ---
+        function closePreview() {
+            previewModal.classList.add('hidden');
+            pdfPreviewFrame.src = 'about:blank';
+            if (currentPreviewBlobUrl) {
+                URL.revokeObjectURL(currentPreviewBlobUrl);
+                currentPreviewBlobUrl = null;
+            }
+        }
+        closePreviewBtn.addEventListener('click', closePreview);
+
+        // --- 3. PWA SETUP (Dynamic Manifest & Service Worker) ---
+        // Membuat manifest secara dinamis agar single-file HTML tetap bisa di-install sebagai PWA di GitHub Pages
+        const manifestData = {
+            name: "PDF Converter",
+            short_name: "PDF Converter",
+            start_url: window.location.href,
+            scope: window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1),
+            display: "standalone",
+            background_color: "#0f172a",
+            theme_color: "#4F46E5",
+            icons: [{
+                src: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234F46E5'/><path d='M35 25h20l15 15v35a5 5 0 0 1-5 5H35a5 5 0 0 1-5-5V30a5 5 0 0 1 5-5z' fill='none' stroke='white' stroke-width='6'/><path d='M55 25v15h15' fill='none' stroke='white' stroke-width='6'/></svg>",
+                sizes: "192x192",
+                type: "image/svg+xml"
+            }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestData)], {type: 'application/json'});
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        const linkManifest = document.createElement('link');
+        linkManifest.rel = 'manifest';
+        linkManifest.href = manifestURL;
+        document.head.appendChild(linkManifest);
+
+        // Daftarkan Service Worker inline agar lolos syarat install PWA di Chrome/Android
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                self.addEventListener('install', (e) => self.skipWaiting());
+                self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+                self.addEventListener('fetch', (e) => {
+                    e.respondWith(fetch(e.request).catch(() => new Response('Offline')));
+                });
+            `;
+            const swBlob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+
+        // Tangkap event install prompt dari browser (Chrome/Android)
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.classList.remove('hidden');
+            installBtn.classList.add('flex');
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    installBtn.classList.add('hidden');
+                }
+                deferredPrompt = null;
+            }
+        });
+
+        // --- 4. HANDLING FILE INPUT & DRAG-DROP ---
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/20');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/20');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/20');
+            if (e.dataTransfer.files.length) {
+                handleFiles(e.dataTransfer.files);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFiles(e.target.files);
+                fileInput.value = ''; // Reset input
+            }
+        });
+
+        function handleFiles(files) {
+            const validExts = ['jpg', 'jpeg', 'png', 'webp', 'docx', 'xlsx', 'xls', 'csv', 'txt'];
+            let addedCount = 0;
+
+            Array.from(files).forEach(file => {
+                const ext = file.name.split('.').pop().toLowerCase();
+                if (!validExts.includes(ext)) {
+                    showToast(`Format .${ext} belum didukung bro!`, 'error');
+                    return;
+                }
+
+                // Jika user upload dokumen (bukan gambar), ganti file sebelumnya agar tidak bentrok format
+                const isImage = ['jpg', 'jpeg', 'png', 'webp'].includes(ext);
+                if (!isImage && selectedFiles.length > 0) {
+                    selectedFiles = [];
+                    showToast('Mode dokumen aktif: file sebelumnya diganti.', 'info');
+                } else if (isImage && selectedFiles.length > 0) {
+                    const prevExt = selectedFiles[0].name.split('.').pop().toLowerCase();
+                    if (!['jpg', 'jpeg', 'png', 'webp'].includes(prevExt)) {
+                        selectedFiles = [];
+                    }
+                }
+
+                selectedFiles.push(file);
+                addedCount++;
+            });
+
+            if (addedCount > 0) {
+                // Set default nama file output dari file pertama
+                const baseName = selectedFiles[0].name.replace(/\.[^/.]+$/, "");
+                outputFilename.value = selectedFiles.length > 1 ? `${baseName}_gabungan` : baseName;
+                
+                // Otomatis sarankan landscape jika Excel, selain itu portrait
+                const firstExt = selectedFiles[0].name.split('.').pop().toLowerCase();
+                if (['xlsx', 'xls', 'csv'].includes(firstExt)) {
+                    setOrientation('landscape');
+                } else {
+                    setOrientation('portrait');
+                }
+
+                renderFileList();
+            }
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function getFileIcon(ext) {
+            if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) return { icon: 'image', color: 'text-emerald-500 bg-emerald-50 dark:bg-emerald-950/50' };
+            if (ext === 'docx') return { icon: 'file-text', color: 'text-blue-500 bg-blue-50 dark:bg-blue-950/50' };
+            if (['xlsx', 'xls', 'csv'].includes(ext)) return { icon: 'table', color: 'text-green-600 bg-green-50 dark:bg-green-950/50' };
+            return { icon: 'file', color: 'text-slate-500 bg-slate-100 dark:bg-slate-800' };
+        }
+
+        function renderFileList() {
+            if (selectedFiles.length === 0) {
+                workspace.classList.add('hidden');
+                workspace.classList.remove('flex');
+                return;
+            }
+
+            workspace.classList.remove('hidden');
+            workspace.classList.add('flex');
+            fileCount.textContent = selectedFiles.length;
+            fileList.innerHTML = '';
+
+            selectedFiles.forEach((file, index) => {
+                const ext = file.name.split('.').pop().toLowerCase();
+                const style = getFileIcon(ext);
+
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 rounded-2xl shadow-sm';
+                item.innerHTML = `
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <div class="p-2.5 rounded-xl shrink-0 ${style.color}">
+                            <i data-lucide="${style.icon}" class="w-5 h-5"></i>
+                        </div>
+                        <div class="truncate">
+                            <p class="text-sm font-medium truncate">${file.name}</p>
+                            <p class="text-xs text-slate-400 uppercase">${ext} • ${formatBytes(file.size)}</p>
+                        </div>
+                    </div>
+                    <button onclick="removeFile(${index})" class="p-2 text-slate-400 hover:text-rose-500 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shrink-0">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                `;
+                fileList.appendChild(item);
+            });
+
+            lucide.createIcons();
+        }
+
+        window.removeFile = function(index) {
+            selectedFiles.splice(index, 1);
+            renderFileList();
+        };
+
+        clearAllBtn.addEventListener('click', () => {
+            selectedFiles = [];
+            renderFileList();
+        });
+
+        // --- 5. CORE CONVERSION ENGINE (Menghasilkan Blob PDF) ---
+        async function generatePDFBlob() {
+            const firstExt = selectedFiles[0].name.split('.').pop().toLowerCase();
+
+            if (['jpg', 'jpeg', 'png', 'webp'].includes(firstExt)) {
+                return await buildImagesPDFBlob(selectedFiles, selectedOrientation);
+            } else if (firstExt === 'docx') {
+                return await buildDocxPDFBlob(selectedFiles[0], selectedOrientation);
+            } else if (['xlsx', 'xls', 'csv'].includes(firstExt)) {
+                return await buildExcelPDFBlob(selectedFiles[0], selectedOrientation);
+            } else if (firstExt === 'txt') {
+                return await buildTxtPDFBlob(selectedFiles[0], selectedOrientation);
+            }
+            throw new Error('Format tidak didukung');
+        }
+
+        function triggerDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        // Event Tombol Preview PDF
+        previewBtn.addEventListener('click', async () => {
+            if (selectedFiles.length === 0) return;
+
+            const finalName = (outputFilename.value.trim() || 'PDF_Converter_Document') + '.pdf';
+            previewBtn.disabled = true;
+            convertBtn.disabled = true;
+            showToast('Menyiapkan preview PDF...', 'loading');
+
+            try {
+                const pdfBlob = await generatePDFBlob();
+                if (currentPreviewBlobUrl) URL.revokeObjectURL(currentPreviewBlobUrl);
+                
+                currentPreviewBlobUrl = URL.createObjectURL(pdfBlob);
+                previewTitle.textContent = finalName;
+                pdfPreviewFrame.src = currentPreviewBlobUrl;
+                
+                // Simpan aksi download langsung dari dalam modal preview
+                modalDownloadBtn.onclick = () => {
+                    triggerDownload(pdfBlob, finalName);
+                    showToast('Berhasil! PDF terdownload.', 'success');
+                };
+
+                // Sembunyikan toast loading & buka modal
+                document.getElementById('toastBox').classList.add('hidden');
+                previewModal.classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal memuat preview. Pastikan file valid.', 'error');
+            } finally {
+                previewBtn.disabled = false;
+                convertBtn.disabled = false;
+            }
+        });
+
+        // Event Tombol Langsung Download PDF
+        convertBtn.addEventListener('click', async () => {
+            if (selectedFiles.length === 0) return;
+
+            const finalName = (outputFilename.value.trim() || 'PDF_Converter_Document') + '.pdf';
+
+            previewBtn.disabled = true;
+            convertBtn.disabled = true;
+            convertBtn.classList.add('opacity-70', 'cursor-not-allowed');
+            showToast('Sedang memproses ke PDF...', 'loading');
+
+            try {
+                const pdfBlob = await generatePDFBlob();
+                triggerDownload(pdfBlob, finalName);
+                showToast('Berhasil! PDF otomatis terdownload.', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal convert file. Pastikan file tidak rusak/terkunci.', 'error');
+            } finally {
+                previewBtn.disabled = false;
+                convertBtn.disabled = false;
+                convertBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+            }
+        });
+
+        // A. Build Gambar (Satu atau Banyak) ke PDF Blob
+        async function buildImagesPDFBlob(files, orientation) {
+            const { jsPDF } = window.jspdf;
+            const orientCode = orientation === 'landscape' ? 'l' : 'p';
+            const pdf = new jsPDF(orientCode, 'mm', 'a4');
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            const margin = 10;
+
+            for (let i = 0; i < files.length; i++) {
+                if (i > 0) pdf.addPage();
+                
+                const imgData = await readFileAsDataURL(files[i]);
+                const imgProps = await getImageDimensions(imgData);
+                
+                // Hitung rasio agar pas di kertas A4 tanpa terpotong
+                const maxWidth = pageWidth - (margin * 2);
+                const maxHeight = pageHeight - (margin * 2);
+                const ratio = Math.min(maxWidth / imgProps.width, maxHeight / imgProps.height);
+                
+                const finalW = imgProps.width * ratio;
+                const finalH = imgProps.height * ratio;
+                const x = (pageWidth - finalW) / 2;
+                const y = (pageHeight - finalH) / 2;
+
+                pdf.addImage(imgData, 'JPEG', x, y, finalW, finalH);
+            }
+
+            return pdf.output('blob');
+        }
+
+        // B. Build Word (.docx) ke PDF Blob
+        async function buildDocxPDFBlob(file, orientation) {
+            const arrayBuffer = await file.arrayBuffer();
+            const result = await mammoth.convertToHtml({ arrayBuffer: arrayBuffer });
+            
+            // Sesuaikan lebar container render dengan orientasi kertas (A4: 794px portrait, 1123px landscape)
+            hiddenRenderContainer.style.width = orientation === 'landscape' ? '1123px' : '794px';
+            hiddenRenderContainer.innerHTML = `
+                <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #111; font-size: 12pt;">
+                    ${result.value}
+                </div>
+            `;
+
+            const opt = {
+                margin:       15,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: orientation }
+            };
+
+            const pdfBlob = await html2pdf().set(opt).from(hiddenRenderContainer).outputPdf('blob');
+            hiddenRenderContainer.innerHTML = ''; // Bersihkan memori
+            return pdfBlob;
+        }
+
+        // C. Build Excel (.xlsx, .xls, .csv) ke PDF Blob
+        async function buildExcelPDFBlob(file, orientation) {
+            const arrayBuffer = await file.arrayBuffer();
+            const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+            
+            const { jsPDF } = window.jspdf;
+            const orientCode = orientation === 'landscape' ? 'l' : 'p';
+            const pdf = new jsPDF(orientCode, 'mm', 'a4'); 
+
+            workbook.SheetNames.forEach((sheetName, index) => {
+                if (index > 0) pdf.addPage();
+                
+                const worksheet = workbook.Sheets[sheetName];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+                if (jsonData.length > 0) {
+                    pdf.setFontSize(12);
+                    pdf.text(`Sheet: ${sheetName}`, 14, 15);
+
+                    const headers = [jsonData[0]];
+                    const body = jsonData.slice(1);
+
+                    pdf.autoTable({
+                        head: headers,
+                        body: body,
+                        startY: 20,
+                        styles: { fontSize: 8, cellPadding: 2 },
+                        headStyles: { fillColor: [79, 70, 229] } // Indigo color
+                    });
+                }
+            });
+
+            return pdf.output('blob');
+        }
+
+        // D. Build Text (.txt) ke PDF Blob
+        async function buildTxtPDFBlob(file, orientation) {
+            const text = await file.text();
+            const { jsPDF } = window.jspdf;
+            const orientCode = orientation === 'landscape' ? 'l' : 'p';
+            const pdf = new jsPDF(orientCode, 'mm', 'a4');
+            
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            const margin = 15;
+            const maxLineWidth = pageWidth - (margin * 2);
+
+            pdf.setFontSize(11);
+            const lines = pdf.splitTextToSize(text, maxLineWidth);
+            
+            let y = margin;
+            for (let i = 0; i < lines.length; i++) {
+                if (y > pageHeight - margin) {
+                    pdf.addPage();
+                    y = margin;
+                }
+                pdf.text(lines[i], margin, y);
+                y += 6;
+            }
+
+            return pdf.output('blob');
+        }
+
+        // Helper Functions
+        function readFileAsDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function getImageDimensions(src) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => resolve({ width: img.width, height: img.height });
+                img.src = src;
+            });
+        }
+    </script>
+</body>
+</html>
