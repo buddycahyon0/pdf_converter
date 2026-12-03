@@ -5,9 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#2563eb">
     <meta name="description" content="Convert semua file (Word, Excel, Gambar, Teks) ke PDF langsung di perangkat Anda.">
+    
+    <!-- PWA & iOS Support -->
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="PDF Converter">
+    
     <title>PDF Converter - All-in-One File to PDF</title>
 
     <!-- Tailwind CSS -->
@@ -17,67 +24,17 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Libraries untuk Konversi Client-Side -->
-    <!-- jsPDF untuk membuat PDF & AutoTable untuk Excel -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
-    <!-- SheetJS (xlsx) untuk membaca file Excel & CSV -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <!-- Mammoth.js untuk membaca file Word (.docx) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-    <!-- html2pdf untuk konversi HTML kompleks (DOCX) ke PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <!-- PDF.js untuk merender Preview PDF langsung ke Canvas (100% jalan di HP & PC) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-
-    <!-- Dynamic PWA Manifest & Icon Injection -->
-    <script>
-        (function() {
-            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2563eb"/><path d="M160 112h128l80 80v208a32 32 0 0 1-32 32H160a32 32 0 0 1-32-32V144a32 32 0 0 1 32-32z" fill="#ffffff"/><path d="M288 112v80h80" fill="#93c5fd"/><text x="256" y="345" font-family="sans-serif" font-weight="bold" font-size="88" fill="#2563eb" text-anchor="middle">PDF</text></svg>`;
-            const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
-
-            // Set Apple Touch Icon & Favicon
-            const appleIcon = document.createElement('link');
-            appleIcon.rel = 'apple-touch-icon';
-            appleIcon.href = iconUrl;
-            document.head.appendChild(appleIcon);
-
-            const favicon = document.createElement('link');
-            favicon.rel = 'icon';
-            favicon.href = iconUrl;
-            document.head.appendChild(favicon);
-
-            // Generate Web App Manifest dinamis
-            const manifest = {
-                name: "PDF Converter",
-                short_name: "PDF Converter",
-                description: "Convert Word, Excel, Gambar, dan Teks ke PDF instan di HP Anda.",
-                start_url: "./",
-                display: "standalone",
-                background_color: "#f8fafc",
-                theme_color: "#2563eb",
-                icons: [
-                    { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
-                    { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
-                ]
-            };
-            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-            const manifestLink = document.createElement('link');
-            manifestLink.rel = 'manifest';
-            manifestLink.href = URL.createObjectURL(manifestBlob);
-            document.head.appendChild(manifestLink);
-        })();
-    </script>
 
     <style>
         body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
         .drop-active { border-color: #2563eb !important; background-color: rgba(37, 99, 235, 0.08) !important; }
-        @keyframes pulse-border {
-            0%, 100% { border-color: rgba(37, 99, 235, 0.4); }
-            50% { border-color: rgba(37, 99, 235, 1); }
-        }
-        .animate-border { animation: pulse-border 2s infinite; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
@@ -86,20 +43,12 @@
     <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
             <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-600/20">
-                    <i data-lucide="file-text" class="w-5 h-5"></i>
-                </div>
+                <img src="./icon-192.png" alt="Logo" class="w-9 h-9 rounded-xl shadow-md shadow-blue-600/20 object-cover" onerror="this.style.display='none'">
                 <div>
                     <h1 class="font-bold text-lg leading-tight tracking-tight">PDF Converter</h1>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Offline & Aman di HP</p>
                 </div>
             </div>
-
-            <!-- Tombol Install PWA -->
-            <button id="installBtn" class="flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/40 dark:hover:bg-blue-900/60 text-blue-600 dark:text-blue-400 text-xs font-semibold px-3.5 py-2 rounded-xl transition active:scale-95">
-                <i data-lucide="download-cloud" class="w-4 h-4"></i>
-                <span>Install App</span>
-            </button>
         </div>
     </header>
 
@@ -157,12 +106,9 @@
                     </button>
                 </div>
 
-                <!-- File Items Container -->
                 <ul id="fileList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></ul>
 
-                <!-- Pengaturan Output: Nama File & Orientasi Kertas -->
                 <div class="pt-3 border-t border-slate-100 dark:border-slate-700/80 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <!-- Input Nama File -->
                     <div>
                         <label for="outputFilename" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Nama File PDF Hasil:</label>
                         <div class="flex items-center rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 focus-within:border-blue-500">
@@ -171,7 +117,6 @@
                         </div>
                     </div>
 
-                    <!-- Pilihan Portrait / Landscape -->
                     <div>
                         <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Orientasi Kertas:</label>
                         <div class="grid grid-cols-2 gap-2">
@@ -188,7 +133,6 @@
                 </div>
             </div>
 
-            <!-- Action Buttons: Preview & Download -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button id="previewBtn" class="w-full py-3.5 px-5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600 font-semibold text-sm sm:text-base shadow-sm flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-50">
                     <i data-lucide="eye" class="w-5 h-5 text-blue-600 dark:text-blue-400"></i>
@@ -212,7 +156,6 @@
     <!-- Modal Preview PDF -->
     <div id="previewModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
         <div class="bg-white dark:bg-slate-900 w-full max-w-4xl h-[90vh] rounded-2xl flex flex-col overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800">
-            <!-- Header Modal -->
             <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60">
                 <div class="flex items-center gap-2 min-w-0">
                     <i data-lucide="file-check-2" class="w-5 h-5 text-blue-600 shrink-0"></i>
@@ -228,59 +171,31 @@
                     </button>
                 </div>
             </div>
-            <!-- PDF Viewer Container -->
-            <div id="pdfPreviewContainer" class="flex-1 bg-slate-200 dark:bg-slate-950 overflow-y-auto p-4 sm:p-6 flex flex-col items-center gap-4">
-                <!-- Halaman PDF akan di-render di sini sebagai Canvas -->
-            </div>
+            <div id="pdfPreviewContainer" class="flex-1 bg-slate-200 dark:bg-slate-950 overflow-y-auto p-4 sm:p-6 flex flex-col items-center gap-4"></div>
         </div>
     </div>
 
-    <!-- Modal Panduan Install di HP (Fallback jika browser tidak memicu prompt otomatis) -->
-    <div id="installModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-700">
-            <div class="flex items-center justify-between">
-                <h3 class="font-bold text-lg flex items-center gap-2">
-                    <i data-lucide="smartphone" class="w-5 h-5 text-blue-600"></i>
-                    Install Aplikasi ke HP
-                </h3>
-                <button id="closeModalBtn" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Aplikasi ini bisa langsung dipasang di layar utama HP Anda tanpa lewat Play Store / App Store:
-            </p>
-            <div class="space-y-3 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-200/60 dark:border-slate-700/60">
-                <div>
-                    <strong class="text-blue-600 dark:text-blue-400 block mb-0.5">📱 Android (Chrome):</strong>
-                    Tap ikon <b>titik tiga (⋮)</b> di pojok kanan atas browser, lalu pilih <b>"Tambahkan ke Layar Utama"</b> atau <b>"Install Aplikasi"</b>.
-                </div>
-                <div class="border-t border-slate-200 dark:border-slate-700 pt-2.5">
-                    <strong class="text-blue-600 dark:text-blue-400 block mb-0.5">🍎 iPhone / iPad (Safari):</strong>
-                    Tap ikon <b>Share (kotak panah ke atas)</b> di bagian bawah layar, scroll ke bawah lalu pilih <b>"Add to Home Screen"</b>.
-                </div>
-            </div>
-            <button id="okModalBtn" class="w-full py-3 rounded-xl bg-blue-600 text-white font-semibold text-sm">Siap, Mengerti!</button>
-        </div>
-    </div>
-
-    <!-- Hidden Sandbox untuk rendering dokumen Word -->
     <div id="renderSandbox" class="fixed -left-[9999px] top-0 bg-white text-black p-8 leading-relaxed" style="font-family: Arial, sans-serif; font-size: 12pt;"></div>
 
     <script>
-        // Inisialisasi Icons & PDF.js Worker
         lucide.createIcons();
         if (window.pdfjsLib) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
 
-        // State Aplikasi
+        // --- REGISTRASI SERVICE WORKER ASLI UNTUK PWA ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('SW terdaftar:', reg.scope))
+                    .catch(err => console.warn('SW gagal daftar:', err));
+            });
+        }
+
         let selectedFiles = [];
-        let deferredPrompt = null;
-        let selectedOrientation = 'portrait'; // 'portrait' atau 'landscape'
+        let selectedOrientation = 'portrait';
         let currentPreviewBlob = null;
 
-        // DOM Elements
         const dropZone = document.getElementById('dropZone');
         const fileInput = document.getElementById('fileInput');
         const fileSection = document.getElementById('fileSection');
@@ -292,7 +207,6 @@
         const outputFilename = document.getElementById('outputFilename');
         const renderSandbox = document.getElementById('renderSandbox');
 
-        // Orientation & Preview Elements
         const orientPortrait = document.getElementById('orientPortrait');
         const orientLandscape = document.getElementById('orientLandscape');
         const previewModal = document.getElementById('previewModal');
@@ -301,13 +215,6 @@
         const closePreviewBtn = document.getElementById('closePreviewBtn');
         const modalDownloadBtn = document.getElementById('modalDownloadBtn');
 
-        // PWA Install Elements
-        const installBtn = document.getElementById('installBtn');
-        const installModal = document.getElementById('installModal');
-        const closeModalBtn = document.getElementById('closeModalBtn');
-        const okModalBtn = document.getElementById('okModalBtn');
-
-        // --- ORIENTATION SELECTOR LOGIC ---
         function setOrientation(orient) {
             selectedOrientation = orient;
             const activeClasses = ['border-2', 'border-blue-600', 'bg-blue-50', 'dark:bg-blue-900/30', 'text-blue-700', 'dark:text-blue-300'];
@@ -329,7 +236,6 @@
         orientPortrait.addEventListener('click', () => setOrientation('portrait'));
         orientLandscape.addEventListener('click', () => setOrientation('landscape'));
 
-        // --- PREVIEW MODAL CONTROLS ---
         function closePreview() {
             previewModal.classList.add('hidden');
             pdfPreviewContainer.innerHTML = '';
@@ -337,44 +243,6 @@
         }
         closePreviewBtn.addEventListener('click', closePreview);
 
-        // --- PWA SERVICE WORKER & INSTALL LOGIC ---
-        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-            const swCode = `
-                const CACHE_NAME = 'pdf-converter-v1';
-                self.addEventListener('install', (e) => {
-                    self.skipWaiting();
-                });
-                self.addEventListener('activate', (e) => {
-                    e.waitUntil(clients.claim());
-                });
-                self.addEventListener('fetch', (e) => {
-                    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
-                });
-            `;
-            const swBlob = new Blob([swCode], { type: 'application/javascript' });
-            const swUrl = URL.createObjectURL(swBlob);
-            navigator.serviceWorker.register(swUrl).catch(() => {});
-        }
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-        });
-
-        installBtn.addEventListener('click', async () => {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                const { outcome } = await deferredPrompt.userChoice;
-                if (outcome === 'accepted') deferredPrompt = null;
-            } else {
-                installModal.classList.remove('hidden');
-            }
-        });
-
-        closeModalBtn.addEventListener('click', () => installModal.classList.add('hidden'));
-        okModalBtn.addEventListener('click', () => installModal.classList.add('hidden'));
-
-        // --- TOAST NOTIFICATION HELPER ---
         function showToast(message, type = 'info') {
             const toastBox = document.getElementById('toastBox');
             const toastMessage = document.getElementById('toastMessage');
@@ -402,22 +270,17 @@
             }
         }
 
-        // --- FILE SELECTION & DRAG-DROP ---
         dropZone.addEventListener('click', () => fileInput.click());
-
         dropZone.addEventListener('dragover', (e) => {
             e.preventDefault();
             dropZone.classList.add('drop-active');
         });
-
         dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-active'));
-
         dropZone.addEventListener('drop', (e) => {
             e.preventDefault();
             dropZone.classList.remove('drop-active');
             handleFiles(e.dataTransfer.files);
         });
-
         fileInput.addEventListener('change', (e) => {
             handleFiles(e.target.files);
             fileInput.value = '';
@@ -441,7 +304,6 @@
                 const baseName = firstFile.name.replace(/\.[^/.]+$/, "");
                 outputFilename.value = selectedFiles.length > 1 ? `${baseName}_gabungan` : baseName;
 
-                // Otomatis sarankan Landscape jika file adalah Excel/CSV
                 const firstExt = firstFile.name.split('.').pop().toLowerCase();
                 if (['xlsx', 'xls', 'csv'].includes(firstExt)) {
                     setOrientation('landscape');
@@ -519,39 +381,20 @@
             renderFileList();
         });
 
-        // --- CORE CONVERSION ENGINE (Mengembalikan Blob PDF) ---
         async function generatePDFBlob() {
-            const { jsPDF } = window.jspdf;
             const firstExt = selectedFiles[0].name.split('.').pop().toLowerCase();
-
-            // 1. KASUS GAMBAR (JPG, PNG, WEBP) -> Bisa multi-halaman
             if (['jpg', 'jpeg', 'png', 'webp'].includes(firstExt)) {
                 return await convertImagesToPDF(selectedFiles, selectedOrientation);
             }
-
-            // 2. KASUS WORD (.DOCX)
             const file = selectedFiles[0];
-            if (firstExt === 'docx') {
-                return await convertDocxToPDF(file, selectedOrientation);
-            }
-
-            // 3. KASUS EXCEL (.XLSX, .XLS, .CSV)
-            if (['xlsx', 'xls', 'csv'].includes(firstExt)) {
-                return await convertExcelToPDF(file, selectedOrientation);
-            }
-
-            // 4. KASUS TEKS (.TXT)
-            if (firstExt === 'txt') {
-                return await convertTextToPDF(file, selectedOrientation);
-            }
-
+            if (firstExt === 'docx') return await convertDocxToPDF(file, selectedOrientation);
+            if (['xlsx', 'xls', 'csv'].includes(firstExt)) return await convertExcelToPDF(file, selectedOrientation);
+            if (firstExt === 'txt') return await convertTextToPDF(file, selectedOrientation);
             throw new Error('Format file tidak dikenali.');
         }
 
-        // Event Tombol Convert & Download Langsung
         convertBtn.addEventListener('click', async () => {
             if (selectedFiles.length === 0) return;
-
             const finalName = (outputFilename.value.trim() || 'PDF_Converter_Document') + '.pdf';
             convertBtn.disabled = true;
             previewBtn.disabled = true;
@@ -570,10 +413,8 @@
             }
         });
 
-        // Event Tombol Preview PDF (Render pakai PDF.js ke Canvas agar 100% jalan di HP)
         previewBtn.addEventListener('click', async () => {
             if (selectedFiles.length === 0) return;
-
             const finalName = (outputFilename.value.trim() || 'PDF_Converter_Document') + '.pdf';
             previewBtn.disabled = true;
             convertBtn.disabled = true;
@@ -582,17 +423,14 @@
             try {
                 const pdfBlob = await generatePDFBlob();
                 currentPreviewBlob = pdfBlob;
-                
                 const arrayBuffer = await pdfBlob.arrayBuffer();
                 const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
                 
                 pdfPreviewContainer.innerHTML = '';
                 previewTitle.textContent = `${finalName} (${pdfDoc.numPages} Hal)`;
 
-                // Render setiap halaman PDF menjadi Canvas beresolusi tinggi
                 for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
                     const page = await pdfDoc.getPage(pageNum);
-                    // Gunakan scale 1.5 agar teks & gambar tajam saat dilihat di layar HP/PC
                     const viewport = page.getViewport({ scale: 1.5 });
 
                     const pageWrapper = document.createElement('div');
@@ -615,7 +453,6 @@
                     await page.render({ canvasContext: context, viewport: viewport }).promise;
                 }
                 
-                // Simpan aksi download langsung dari dalam modal preview
                 modalDownloadBtn.onclick = () => {
                     if (currentPreviewBlob) {
                         triggerDownload(currentPreviewBlob, finalName);
@@ -623,7 +460,6 @@
                     }
                 };
 
-                // Sembunyikan toast loading & buka modal
                 document.getElementById('toastBox').classList.add('hidden');
                 previewModal.classList.remove('hidden');
             } catch (err) {
@@ -646,14 +482,12 @@
             setTimeout(() => URL.revokeObjectURL(url), 10000);
         }
 
-        // --- CONVERTER 1: IMAGES TO PDF ---
         async function convertImagesToPDF(files, orientation) {
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF({ orientation: orientation, unit: 'mm', format: 'a4' });
             const pageWidth = doc.internal.pageSize.getWidth();
             const pageHeight = doc.internal.pageSize.getHeight();
             const margin = 10;
-
             let pageAdded = false;
 
             for (let i = 0; i < files.length; i++) {
@@ -678,11 +512,9 @@
 
                 doc.addImage(imgData, 'JPEG', x, y, finalW, finalH);
             }
-
             return doc.output('blob');
         }
 
-        // --- CONVERTER 2: DOCX (WORD) TO PDF ---
         async function convertDocxToPDF(file, orientation) {
             const arrayBuffer = await file.arrayBuffer();
             const result = await mammoth.convertToHtml({ arrayBuffer: arrayBuffer });
@@ -711,7 +543,6 @@
             return pdfBlob;
         }
 
-        // --- CONVERTER 3: EXCEL / CSV TO PDF ---
         async function convertExcelToPDF(file, orientation) {
             const arrayBuffer = await file.arrayBuffer();
             const workbook = XLSX.read(arrayBuffer, { type: 'array' });
@@ -729,7 +560,6 @@
                 if (jsonData.length > 0) {
                     const headers = [jsonData[0]];
                     const body = jsonData.slice(1);
-
                     doc.autoTable({
                         head: headers,
                         body: body,
@@ -740,16 +570,13 @@
                     });
                 }
             });
-
             return doc.output('blob');
         }
 
-        // --- CONVERTER 4: TXT TO PDF ---
         async function convertTextToPDF(file, orientation) {
             const text = await file.text();
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF({ orientation: orientation, unit: 'mm', format: 'a4' });
-            
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(11);
             
@@ -767,11 +594,9 @@
                 doc.text(line, margin, cursorY);
                 cursorY += 6;
             });
-
             return doc.output('blob');
         }
 
-        // --- HELPER FUNCTIONS ---
         function readFileAsDataURL(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
